@@ -1,0 +1,16 @@
+[
+  {
+    "id": "system.cloudflare-edge",
+    "name": "Cloudflare Edge",
+    "inventory_ref": "cloudflare.dns",
+    "state": "as_is",
+    "public": true
+  },
+  {
+    "id": "system.web-host",
+    "name": "AWS EC2 웹 서버",
+    "inventory_ref": "aws.compute.web01",
+    "state": "as_is",
+    "public": true
+  }
+]

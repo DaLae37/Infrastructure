@@ -32,17 +32,6 @@ naming_rule:
     cdn: "{environment}-{provider}-{location}-{role}{index}"
     hostname: "{role}{index}"
 
-networking:
-  address_spaces:
-    aws:
-      cidr: 10.10.0.0/16
-
-    azure:
-      cidr: 10.20.0.0/16
-
-    gcp:
-      cidr: 10.30.0.0/16
-
 infrastructure:
   cloudflare:
     provider: cloudflare
@@ -73,122 +62,35 @@ infrastructure:
 
   aws:
     provider: aws
-    location: seoul
-    region: ap-northeast-2
-
-    network:
-      vpc:
-        type: network
-        service: vpc
-        role: main
-        name: prod-aws-seoul-main-vpc
-        cidr: 10.10.0.0/16
-
-      internet_gateway:
-        type: network
-        service: internet-gateway
-        role: main
-        name: prod-aws-seoul-main-igw
-
-      subnets:
-        public01:
-          type: subnet
-          service: vpc
-          role: public
-          name: prod-aws-seoul-main-subnet-public01-ap-northeast-2a
-          availability_zone: ap-northeast-2a
-          cidr: 10.10.0.0/20
-
-        public02:
-          type: subnet
-          service: vpc
-          role: public
-          name: prod-aws-seoul-main-subnet-public02-ap-northeast-2b
-          availability_zone: ap-northeast-2b
-          cidr: 10.10.16.0/20
-
-        private01:
-          type: subnet
-          service: vpc
-          role: private
-          name: prod-aws-seoul-main-subnet-private01-ap-northeast-2a
-          availability_zone: ap-northeast-2a
-          cidr: 10.10.64.0/20
-
-        private02:
-          type: subnet
-          service: vpc
-          role: private
-          name: prod-aws-seoul-main-subnet-private02-ap-northeast-2b
-          availability_zone: ap-northeast-2b
-          cidr: 10.10.80.0/20
-
-      route_tables:
-        public:
-          type: route-table
-          service: vpc
-          role: public
-          name: prod-aws-seoul-main-rtb-public
-
-        private:
-          type: route-table
-          service: vpc
-          role: private
-          name: prod-aws-seoul-main-rtb-private
-
-      security_groups:
-        db01:
-          type: security-group
-          service: vpc
-          role: db
-          name: prod-aws-seoul-sg-db01
-
-        ecs01:
-          type: security-group
-          service: vpc
-          role: ecs
-          name: prod-aws-seoul-sg-ecs01
 
     compute:
       web01:
         type: compute
         service: ec2
         role: web
-        name: prod-aws-seoul-web01
-        hostname: web01
         domain: www.dalae37.com
-        subnet: prod-aws-seoul-main-subnet-public01-ap-northeast-2a
-        machine_type: t4g.micro
-        architecture: arm64
-        os: amazon-linux-2023
 
       was01:
         type: serverless-compute
         service: lambda
         role: was
-        name: prod-aws-seoul-was01
-        architecture: arm64
 
       was02:
         type: serverless-compute
         service: lambda
         role: was
-        name: prod-aws-seoul-was02
-        architecture: arm64
 
     database:
       db01:
         type: database-server
         service: rds-postgresql
         role: db
-        name: prod-aws-seoul-db01
 
         databases:
           tqqq:
             type: database
             service: postgresql
             role: db
-            name: tqqq
 
     ecs:
       clusters:
@@ -196,90 +98,43 @@ infrastructure:
           type: cluster
           service: ecs
           role: ecs
-          name: prod-aws-seoul-ecs01
 
     storage:
       resource01:
         type: object-storage
         service: s3
         role: resource
-        name: "prod-aws-seoul-resource01-{name_prefix}"
-        name_prefix: "{aws_account_id}-ap-northeast-2-an"
 
     cdn:
       cdn01:
         type: cdn
         service: cloudfront
         role: cdn
-        name: prod-aws-global-cdn01
-        location: global
-        domain: d2fypkxj2acjok.cloudfront.net
         alternate_domain: resource.dalae37.com
         origin: aws.storage.resource01
         origin_type: s3
-        origin_access: oac
 
   azure:
     provider: azure
-    location: seoul
-    region: koreacentral
-
-    network:
-      address_space: 10.20.0.0/16
 
     database:
       sql01:
         type: database-server
         service: azure-sql
         role: sql
-        name: prod-azure-seoul-sql01
 
         databases:
           dalae37:
             type: database
             service: azure-sql-database
             role: db
-            name: dalae37
-            machine_type: general-purpose-serverless-gen5-2vcore
 
   gcp:
     provider: gcp
-    location: oregon
-    region: us-west1
-
-    network:
-      vpc:
-        type: network
-        service: vpc
-        role: main
-        name: prod-gcp-global-main-vpc
-
-      subnets:
-        public01:
-          type: subnet
-          service: vpc
-          role: public
-          name: prod-gcp-oregon-main-subnet-public01-us-west1
-          region: us-west1
-          cidr: 10.30.0.0/20
-
-        public02:
-          type: subnet
-          service: vpc
-          role: public
-          name: prod-gcp-oregon-main-subnet-public02-us-west1
-          region: us-west1
-          cidr: 10.30.16.0/20
 
     compute:
       api01:
         type: compute
         service: compute-engine
         role: api
-        name: prod-gcp-oregon-api01
-        hostname: api01
         domain: api.dalae37.com
-        subnet: prod-gcp-oregon-main-subnet-public01-us-west1
-        machine_type: e2-micro
-        architecture: x86_64
-        os: rocky-linux-10

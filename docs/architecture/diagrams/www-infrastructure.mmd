@@ -1,0 +1,12 @@
+sequenceDiagram
+    title GET /infrastructure
+    participant p1 as 브라우저
+    participant p2 as Cloudflare Edge
+    participant p3 as 웹 Nginx
+    participant p4 as Next.js
+    p1->>p2: 웹 페이지 요청
+    p2->>p3: 원본 페이지 요청
+    p3->>p4: 페이지 경로 전달
+    p4-->>p3: 페이지 HTML
+    p3-->>p2: 페이지 HTML
+    p2-->>p1: 페이지 HTML

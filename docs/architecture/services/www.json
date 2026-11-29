@@ -1,0 +1,275 @@
+{
+  "service": {
+    "id": "service.www",
+    "domain": "www.dalae37.com",
+    "description": "프로필, 프로젝트, 인프라와 웹 게임을 제공하는 개인 웹사이트",
+    "state": "as_is",
+    "status": "responding",
+    "public": true,
+    "evidence": ["public-page"]
+  },
+  "components": [
+    {
+      "id": "component.www.nginx",
+      "type": "container",
+      "name": "웹 Nginx",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["web-container", "nginx"]
+    },
+    {
+      "id": "component.www.next",
+      "type": "container",
+      "name": "Next.js",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["next-container", "page"]
+    },
+    {
+      "id": "component.www.team-card",
+      "type": "external-function",
+      "name": "팀 카드 Lambda",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["home-cards", "lambda-client"]
+    },
+    {
+      "id": "component.www.assets",
+      "type": "external-endpoint",
+      "name": "정적 리소스 도메인",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["resource-url", "web-image"]
+    },
+    {
+      "id": "component.www.spring",
+      "type": "application",
+      "name": "Spring 애플리케이션",
+      "state": "to_be",
+      "public": true,
+      "evidence": ["page"]
+    },
+    {
+      "id": "component.www.db",
+      "type": "database",
+      "name": "Azure 데이터베이스",
+      "state": "to_be",
+      "public": true,
+      "evidence": ["page"]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "web-request",
+      "from": "actor.browser",
+      "to": "system.cloudflare-edge",
+      "kind": "https",
+      "request": "웹 페이지 요청",
+      "response": "페이지 HTML",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["www-dns", "public-page"]
+    },
+    {
+      "id": "forward",
+      "from": "system.cloudflare-edge",
+      "to": "component.www.nginx",
+      "kind": "proxy",
+      "request": "원본 페이지 요청",
+      "response": "페이지 HTML",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["www-dns", "compose", "nginx"]
+    },
+    {
+      "id": "render-page",
+      "from": "component.www.nginx",
+      "to": "component.www.next",
+      "kind": "http",
+      "request": "페이지 경로 전달",
+      "response": "페이지 HTML",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["nginx", "page"]
+    },
+    {
+      "id": "get-team-card",
+      "from": "component.www.next",
+      "to": "component.www.team-card",
+      "kind": "https",
+      "request": "홈에서 팀별 카드 조회",
+      "response": "카드 HTML",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["home-cards", "lambda-client"]
+    },
+    {
+      "id": "get-asset",
+      "from": "actor.browser",
+      "to": "component.www.assets",
+      "kind": "https",
+      "request": "RESOURCE_URL 설정 시 로고 또는 새 창 PDF 요청",
+      "response": "정적 파일",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["resource-url", "web-image", "home", "profile"]
+    },
+    {
+      "id": "same-origin-resource",
+      "from": "actor.browser",
+      "to": "system.cloudflare-edge",
+      "kind": "https",
+      "request": "같은 도메인의 /resource/... 요청",
+      "response": "리소스 경로의 응답",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["profile", "resource-url", "www-dns"]
+    },
+    {
+      "id": "forward-resource",
+      "from": "system.cloudflare-edge",
+      "to": "component.www.nginx",
+      "kind": "proxy",
+      "request": "원본에 리소스 경로 전달",
+      "response": "리소스 경로의 응답",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["www-dns", "compose", "nginx"]
+    },
+    {
+      "id": "serve-resource",
+      "from": "component.www.nginx",
+      "to": "component.www.next",
+      "kind": "http",
+      "request": "/resource/... 전달",
+      "response": "리소스 경로의 응답",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["nginx", "rewrite"]
+    },
+    {
+      "id": "rewrite-resource",
+      "from": "component.www.next",
+      "to": "component.www.assets",
+      "kind": "rewrite",
+      "request": "기본 URL이 유효할 때 /resource 접두사를 제거하고 원본 요청",
+      "response": "원본 응답",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["rewrite", "web-image"]
+    }
+  ],
+  "deployments": [
+    {
+      "component": "component.www.nginx",
+      "system": "system.web-host",
+      "environment": "prod",
+      "compose_service": "web-www-dalae37-com",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["compose", "www-dns"]
+    },
+    {
+      "component": "component.www.next",
+      "system": "system.web-host",
+      "environment": "prod",
+      "compose_service": "next-www-dalae37-com",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["compose", "www-dns"]
+    }
+  ],
+  "flows": [
+    {
+      "id": "infrastructure",
+      "name": "GET /infrastructure",
+      "path": ["web-request", "forward", "render-page"],
+      "state": "as_is",
+      "public": true
+    },
+    {
+      "id": "pdf-direct",
+      "name": "새 창 PDF · RESOURCE_URL 설정",
+      "path": ["get-asset"],
+      "state": "as_is",
+      "public": true
+    },
+    {
+      "id": "pdf-viewer",
+      "name": "내장 뷰어 및 다운로드 · RESOURCE_URL 설정",
+      "path": ["same-origin-resource", "forward-resource", "serve-resource", "rewrite-resource"],
+      "state": "as_is",
+      "public": true
+    },
+    {
+      "id": "pdf-local",
+      "name": "/resource 요청 · RESOURCE_URL 미설정",
+      "path": ["same-origin-resource", "forward-resource", "serve-resource"],
+      "state": "as_is",
+      "public": true
+    }
+  ],
+  "evidence": {
+    "www-dns": {
+      "basis": "inventory",
+      "ref": "cloudflare.dns.records.www"
+    },
+    "compose": {
+      "basis": "repository",
+      "ref": "docker/www.dalae37.com/compose.yaml"
+    },
+    "web-container": {
+      "basis": "repository",
+      "ref": "docker/www.dalae37.com/compose.yaml",
+      "compose_service": "web-www-dalae37-com"
+    },
+    "next-container": {
+      "basis": "repository",
+      "ref": "docker/www.dalae37.com/compose.yaml",
+      "compose_service": "next-www-dalae37-com"
+    },
+    "nginx": {
+      "basis": "repository",
+      "ref": "docker/www.dalae37.com/web/nginx/templates/www.dalae37.com.conf.template"
+    },
+    "page": {
+      "basis": "repository",
+      "ref": "https://github.com/DaLae37/www.dalae37.com/blob/2075fea61538901517d3c50450889513d481d695/src/app/infrastructure/page.tsx"
+    },
+    "home": {
+      "basis": "repository",
+      "ref": "https://github.com/DaLae37/www.dalae37.com/blob/2075fea61538901517d3c50450889513d481d695/src/app/page.tsx"
+    },
+    "home-cards": {
+      "basis": "repository",
+      "ref": "https://github.com/DaLae37/www.dalae37.com/blob/2075fea61538901517d3c50450889513d481d695/src/components/home-team-cards.tsx"
+    },
+    "lambda-client": {
+      "basis": "repository",
+      "ref": "https://github.com/DaLae37/www.dalae37.com/blob/2075fea61538901517d3c50450889513d481d695/src/lib/lambda-function-url.ts"
+    },
+    "resource-url": {
+      "basis": "repository",
+      "ref": "https://github.com/DaLae37/www.dalae37.com/blob/2075fea61538901517d3c50450889513d481d695/src/lib/resource.ts"
+    },
+    "web-image": {
+      "basis": "repository",
+      "ref": "https://github.com/DaLae37/www.dalae37.com/blob/2075fea61538901517d3c50450889513d481d695/Dockerfile"
+    },
+    "public-page": {
+      "basis": "public_response",
+      "ref": "https://www.dalae37.com/infrastructure",
+      "checked_at": "2026-11-23",
+      "result": "HTTP 200, 인프라 페이지 제목과 서비스 구성 본문 확인",
+      "http_status": 200
+    },
+    "profile": {
+      "basis": "repository",
+      "ref": "https://github.com/DaLae37/www.dalae37.com/blob/2075fea61538901517d3c50450889513d481d695/src/app/profile/page.tsx"
+    },
+    "rewrite": {
+      "basis": "repository",
+      "ref": "https://github.com/DaLae37/www.dalae37.com/blob/2075fea61538901517d3c50450889513d481d695/next.config.ts"
+    }
+  }
+}
