@@ -1,36 +1,26 @@
 # Infrastructure
 
-`dalae37.com`의 인프라 저장소
+`dalae37.com`의 홈 서버와 클라우드 자원, 서비스별 배포 구성을 관리하는 저장소
 
-### `infrastructure.yaml`
+| 내용 | 문서 |
+|---|---|
+| 홈 서버 구성과 서비스별 요청 경로 | [인프라 아키텍처](docs/architecture/README.md) |
+| 공급자별 자원과 네트워크 연결 | [공개 인벤토리](infrastructure.yaml) |
+| 웹사이트와 Sport API의 컨테이너 배치 | [웹사이트 Compose](docker/www.dalae37.com/compose.yaml) · [API Compose](docker/api.dalae37.com/compose.yaml) |
+| HTTPS 인증서 발급과 자동 갱신 | [Let's Encrypt 운영 안내](docker/letsencrypt/README.md) |
 
-공개용 자원 종류, 역할과 서비스 간 연결을 기재
+## 인프라 자료
 
-네트워크 대역, 서브넷, 호스트 설정을 포함한 운영 인벤토리는 로컬 `infrastructure.private.yaml`에서 관리한다. 해당 파일은 Git에서 제외하며 공개 문서 검증에는 `infrastructure.yaml`을 사용한다.
+- **전체 설계** — `인프라구조.pptx`에서 홈 서버와 클라우드의 배치 구성 관리
+- **공개 인벤토리** — 자원 종류, 역할과 연결 관계 기록
+- **로컬 운영 인벤토리** — 내부 네트워크 대역과 호스트 설정 관리
 
-#### Naming Convention
+## 자원 이름
 
-인프라 자원은 아래 규칙을 사용
-
-```text
-{environment}-{provider}-{location}-{role}{index}
-ex : dev-local-lab-app01
-```
-
-호스트 네임은 아래 규칙을 사용
-
-```text
-{role}{index}
-ex : web01
-```
-
-### `docker/`
-
-Docker 관련 이미지 및 구성 정보 디렉터리
-
-### `docs/architecture/`
-
-[서비스 구성과 배포 자원](docs/architecture/README.md)을 관리하는 디렉터리
+| 대상 | 형식 | 예시 |
+|---|---|---|
+| 인프라 자원 | `{environment}-{provider}-{location}-{role}{index}` | `dev-local-lab-app01` |
+| 호스트 | `{role}{index}` | `web01` |
 
 ## License
 

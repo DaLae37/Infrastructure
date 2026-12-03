@@ -1,0 +1,195 @@
+{
+  "service": {
+    "id": "service.api",
+    "domain": "api.dalae37.com",
+    "description": "팀별 순위와 다음 경기를 JSON으로 제공하는 Sport API",
+    "state": "as_is",
+    "status": "unknown",
+    "public": true,
+    "evidence": ["api-dns", "router"]
+  },
+  "components": [
+    {
+      "id": "component.api.nginx",
+      "type": "container",
+      "name": "API Nginx",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["nginx-container", "proxy"]
+    },
+    {
+      "id": "component.api.sport",
+      "type": "container",
+      "name": "Sport API",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["sport-container", "router"]
+    },
+    {
+      "id": "component.api.kbo",
+      "type": "external-endpoint",
+      "name": "KBO",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["sport-service"]
+    },
+    {
+      "id": "component.api.kleague",
+      "type": "external-endpoint",
+      "name": "K League",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["sport-service"]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "web-request",
+      "from": "actor.browser",
+      "to": "system.cloudflare-edge",
+      "kind": "https",
+      "request": "팀별 경기 정보 요청",
+      "response": "경기 정보 JSON",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["api-dns", "router"]
+    },
+    {
+      "id": "card-request",
+      "from": "component.www.team-card",
+      "to": "system.cloudflare-edge",
+      "kind": "https",
+      "request": "팀 카드용 경기 정보 요청",
+      "response": "경기 정보 JSON",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["team-card", "api-dns", "router"]
+    },
+    {
+      "id": "forward",
+      "from": "system.cloudflare-edge",
+      "to": "component.api.nginx",
+      "kind": "proxy",
+      "request": "API 요청 전달",
+      "response": "JSON 응답",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["api-dns"]
+    },
+    {
+      "id": "sport",
+      "from": "component.api.nginx",
+      "to": "component.api.sport",
+      "kind": "http",
+      "request": "/sport 경로 전달",
+      "response": "팀 정보·순위·다음 경기·갱신 시각",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["proxy", "router"]
+    },
+    {
+      "id": "kbo",
+      "from": "component.api.sport",
+      "to": "component.api.kbo",
+      "kind": "https",
+      "request": "캐시 미스 시 삼성 라이온즈 순위와 일정 조회",
+      "response": "순위와 경기 일정",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["sport-service"]
+    },
+    {
+      "id": "kleague",
+      "from": "component.api.sport",
+      "to": "component.api.kleague",
+      "kind": "https",
+      "request": "캐시 미스 시 FC서울 순위와 일정 조회",
+      "response": "순위와 경기 일정",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["sport-service"]
+    }
+  ],
+  "deployments": [
+    {
+      "component": "component.api.nginx",
+      "system": "system.api-host",
+      "environment": "prod",
+      "compose_service": "web-api-dalae37-com",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["nginx-container", "api-dns"]
+    },
+    {
+      "component": "component.api.sport",
+      "system": "system.api-host",
+      "environment": "prod",
+      "compose_service": "sport-api-dalae37-com",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["sport-container", "api-dns"]
+    }
+  ],
+  "flows": [
+    {
+      "id": "team",
+      "name": "팀별 경기 조회",
+      "path": ["web-request", "forward", "sport"],
+      "state": "as_is",
+      "public": true
+    },
+    {
+      "id": "card",
+      "name": "홈 팀 카드의 API 호출",
+      "path": ["card-request", "forward", "sport"],
+      "state": "as_is",
+      "public": true
+    },
+    {
+      "id": "kbo",
+      "name": "삼성 라이온즈 · 캐시 미스",
+      "path": ["web-request", "forward", "sport", "kbo"],
+      "state": "as_is",
+      "public": true
+    },
+    {
+      "id": "kleague",
+      "name": "FC서울 · 캐시 미스",
+      "path": ["web-request", "forward", "sport", "kleague"],
+      "state": "as_is",
+      "public": true
+    }
+  ],
+  "evidence": {
+    "team-card": {
+      "basis": "repository",
+      "ref": "https://github.com/DaLae37/AmazingSportCard/blob/dcf996ac0334a6c66241b68583e9f88abf124227/index.mjs"
+    },
+    "api-dns": {
+      "basis": "inventory",
+      "ref": "cloudflare.dns.records.api"
+    },
+    "nginx-container": {
+      "basis": "repository",
+      "ref": "docker/api.dalae37.com/compose.yaml",
+      "compose_service": "web-api-dalae37-com"
+    },
+    "sport-container": {
+      "basis": "repository",
+      "ref": "docker/api.dalae37.com/compose.yaml",
+      "compose_service": "sport-api-dalae37-com"
+    },
+    "proxy": {
+      "basis": "repository",
+      "ref": "docker/api.dalae37.com/web/nginx/templates/api.dalae37.com.conf.template"
+    },
+    "router": {
+      "basis": "repository",
+      "ref": "https://github.com/DaLae37/api.dalae37.com/blob/e86e45c64c2184a6a2e38af36565fb762de0b6ea/app/sport/router.py"
+    },
+    "sport-service": {
+      "basis": "repository",
+      "ref": "https://github.com/DaLae37/api.dalae37.com/blob/e86e45c64c2184a6a2e38af36565fb762de0b6ea/app/sport/service.py"
+    }
+  }
+}

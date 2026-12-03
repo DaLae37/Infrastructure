@@ -33,6 +33,57 @@ naming_rule:
     hostname: "{role}{index}"
 
 infrastructure:
+  home:
+    provider: local
+    basis: design
+
+    network:
+      lan:
+        type: network
+        role: home-lan
+      router:
+        type: router
+        network_ref: home.network.lan
+
+    compute:
+      server:
+        type: physical-server
+        name: 통합 서버
+        network_ref: home.network.lan
+      workstation:
+        type: workstation
+        name: Mac mini
+        role: development
+        network_ref: home.network.lan
+
+    virtualization:
+      proxmox:
+        type: hypervisor
+        hosted_on: home.compute.server
+      ubuntu:
+        type: vm
+        hosted_on: home.virtualization.proxmox
+      truenas:
+        type: vm
+        role: nas
+        hosted_on: home.virtualization.proxmox
+
+    containers:
+      docker:
+        type: container-runtime
+        hosted_on: home.virtualization.ubuntu
+      immich:
+        type: application
+        role: photos
+        hosted_on: home.containers.docker
+
+    database:
+      postgresql:
+        type: database
+        service: postgresql
+        role: tqqq
+        state: to_be
+
   cloudflare:
     provider: cloudflare
 
@@ -60,30 +111,51 @@ infrastructure:
           proxied: true
           target: aws.cdn.cdn01
 
+    tunnel:
+      type: tunnel
+      domain: tqqq.dalae37.com
+
   aws:
     provider: aws
+
+    network:
+      vpc:
+        type: network
+        service: vpc
+        location: seoul
 
     compute:
       web01:
         type: compute
         service: ec2
+        location: seoul
+        network_ref: aws.network.vpc
         role: web
         domain: www.dalae37.com
 
       was01:
         type: serverless-compute
         service: lambda
+        location: seoul
         role: was
 
       was02:
         type: serverless-compute
         service: lambda
+        location: seoul
         role: was
+
+      engine:
+        type: compute
+        service: ec2
+        role: tqqq-engine
+        state: to_be
 
     database:
       db01:
         type: database-server
         service: rds-postgresql
+        location: seoul
         role: db
 
         databases:
@@ -97,18 +169,22 @@ infrastructure:
         ecs01:
           type: cluster
           service: ecs
+          launch_type: fargate
+          location: seoul
           role: ecs
 
     storage:
       resource01:
         type: object-storage
         service: s3
+        location: seoul
         role: resource
 
     cdn:
       cdn01:
         type: cdn
         service: cloudfront
+        location: global
         role: cdn
         alternate_domain: resource.dalae37.com
         origin: aws.storage.resource01
@@ -116,6 +192,12 @@ infrastructure:
 
   azure:
     provider: azure
+    location: seoul
+
+    network:
+      address_space:
+        type: network
+        basis: design
 
     database:
       sql01:
@@ -132,9 +214,17 @@ infrastructure:
   gcp:
     provider: gcp
 
+    network:
+      vpc:
+        type: network
+        service: vpc
+        location: global
+
     compute:
       api01:
         type: compute
         service: compute-engine
+        location: oregon
+        network_ref: gcp.network.vpc
         role: api
         domain: api.dalae37.com

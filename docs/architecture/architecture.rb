@@ -50,6 +50,25 @@ def inventory_resource(inventory, ref)
   resource
 end
 
+def check_inventory_links(inventory, record = inventory, path = [])
+  if record.key?("network_ref")
+    network = inventory_resource(inventory, record.fetch("network_ref"))
+    check(network["type"] == "network", "Invalid network for #{path.join('.')}")
+  end
+  host = record
+  ancestors = [path.join(".")]
+  while host.key?("hosted_on")
+    ref = host.fetch("hosted_on")
+    check(!ancestors.include?(ref), "Cyclic placement: #{ref}")
+    ancestors << ref
+    host = inventory_resource(inventory, ref)
+    check(host.key?("type"), "Expected a host resource: #{ref}")
+  end
+  record.each do |key, value|
+    check_inventory_links(inventory, value, path + [key]) if value.is_a?(Hash)
+  end
+end
+
 def check_public_text(text)
   patterns = [
     /\b(?:\d{1,3}\.){3}\d{1,3}\b/,
@@ -84,8 +103,8 @@ def check_evidence(sources, inventory)
       if remote
         check(!source.key?("compose_service"), "Compose evidence requires a local Compose file")
         check(!%w[. ..].include?(remote[2]), "Invalid repository name")
-        directory = File.join(ENV.fetch("ARCHITECTURE_REPOSITORIES", File.dirname(ROOT)), remote[2])
-        result = RepositoryEvidence.verify(*remote.captures, directory)
+        directories = RepositoryEvidence.checkouts(remote[2], File.dirname(ROOT))
+        result = RepositoryEvidence.verify(*remote.captures, directories)
         check(result != :missing, "Unknown pinned file: #{ref}")
         UNVERIFIED << ref if result == :unverified
       else
@@ -195,6 +214,7 @@ end
 inventory_yaml = File.read(File.join(ROOT, "infrastructure.yaml"))
 check_public_text(inventory_yaml)
 inventory = YAML.safe_load(inventory_yaml).fetch("infrastructure")
+check_inventory_links(inventory)
 systems = JSON.parse(File.read(File.join(__dir__, "systems.json")))
 documents = Dir[File.join(__dir__, "services", "*.json")].sort.map { |file| JSON.parse(File.read(file)) }
 browser = { "id" => "actor.browser", "name" => "브라우저", "state" => "as_is", "public" => true }
@@ -204,6 +224,8 @@ systems.each do |system|
   check_record(system, %w[id name inventory_ref])
   resource = inventory_resource(inventory, system.fetch("inventory_ref"))
   check(resource.key?("type"), "Expected an inventory resource: #{system['id']}")
+  check(resource.fetch("state", "as_is") != "to_be" || system["state"] == "to_be",
+        "AS-IS system references planned inventory: #{system['id']}")
 end
 
 diagrams = {}

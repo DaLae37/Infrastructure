@@ -1,0 +1,100 @@
+{
+  "service": {
+    "id": "service.resource",
+    "domain": "resource.dalae37.com",
+    "description": "이미지와 PDF를 배포하는 정적 리소스 도메인",
+    "state": "as_is",
+    "status": "unknown",
+    "public": true,
+    "evidence": ["dns", "cdn"]
+  },
+  "components": [],
+  "relationships": [
+    {
+      "id": "request",
+      "from": "actor.browser",
+      "to": "system.cloudflare-edge",
+      "kind": "https",
+      "request": "이미지 또는 PDF 요청",
+      "response": "정적 파일",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["dns"]
+    },
+    {
+      "id": "rewrite",
+      "from": "component.www.next",
+      "to": "system.cloudflare-edge",
+      "kind": "https",
+      "request": "RESOURCE_URL이 리소스 도메인이면 PDF 원본 요청",
+      "response": "정적 파일",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["rewrite-config", "dns"]
+    },
+    {
+      "id": "cdn",
+      "from": "system.cloudflare-edge",
+      "to": "system.resource-cdn",
+      "kind": "proxy",
+      "request": "파일 경로 전달",
+      "response": "정적 파일",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["dns", "cdn"]
+    },
+    {
+      "id": "origin",
+      "from": "system.resource-cdn",
+      "to": "system.resource-storage",
+      "kind": "https",
+      "request": "캐시 미스 시 원본 조회",
+      "response": "원본 파일",
+      "state": "as_is",
+      "public": true,
+      "evidence": ["cdn", "storage"]
+    }
+  ],
+  "deployments": [],
+  "flows": [
+    {
+      "id": "cache-hit",
+      "name": "CloudFront 캐시 적중",
+      "path": ["request", "cdn"],
+      "state": "as_is",
+      "public": true
+    },
+    {
+      "id": "cache-miss",
+      "name": "CloudFront 캐시 미스",
+      "path": ["request", "cdn", "origin"],
+      "state": "as_is",
+      "public": true
+    },
+    {
+      "id": "pdf-origin",
+      "name": "Next.js PDF 원본 요청 · 캐시 미스",
+      "path": ["rewrite", "cdn", "origin"],
+      "state": "as_is",
+      "public": true
+    }
+  ],
+  "evidence": {
+    "dns": {
+      "basis": "inventory",
+      "ref": "cloudflare.dns.records.resource"
+    },
+    "cdn": {
+      "basis": "inventory",
+      "ref": "aws.cdn.cdn01"
+    },
+    "storage": {
+      "basis": "inventory",
+      "ref": "aws.storage.resource01"
+    },
+    "rewrite-config": {
+      "basis": "repository",
+      "ref": "https://github.com/DaLae37/www.dalae37.com/blob/2075fea61538901517d3c50450889513d481d695/next.config.ts"
+    }
+  }
+}

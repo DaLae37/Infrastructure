@@ -177,6 +177,14 @@
       "state": "as_is",
       "public": true,
       "evidence": ["compose", "www-dns"]
+    },
+    {
+      "component": "component.www.db",
+      "system": "system.azure-sql",
+      "environment": "prod",
+      "state": "to_be",
+      "public": true,
+      "evidence": ["page", "azure-sql"]
     }
   ],
   "flows": [
@@ -270,6 +278,10 @@
     "rewrite": {
       "basis": "repository",
       "ref": "https://github.com/DaLae37/www.dalae37.com/blob/2075fea61538901517d3c50450889513d481d695/next.config.ts"
+    },
+    "azure-sql": {
+      "basis": "inventory",
+      "ref": "azure.database.sql01.databases.dalae37"
     }
   }
 }

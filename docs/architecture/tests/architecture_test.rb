@@ -17,27 +17,33 @@ class ArchitectureTest < Minitest::Test
     FileUtils.cp_r(File.join(ROOT, ARCH), @arch)
     FileUtils.cp(File.join(ROOT, "infrastructure.yaml"), @root)
     @path = File.join(@arch, "services/www.json")
-    @doc = JSON.parse(File.read(@path))
-    @repo = File.join(@tmp, "www.dalae37.com")
-    FileUtils.mkdir_p(@repo)
-    git("init", "-q")
-    git("remote", "add", "origin", "https://github.com/DaLae37/www.dalae37.com.git")
-    refs = @doc["evidence"].values.select { |item| item["basis"] == "repository" }
-    refs.each do |source|
-      path = source["ref"]
-      if path.start_with?("https://")
-        fixture = File.join(@repo, path.split("/blob/").last.split("/", 2).last)
+    files = Dir[File.join(@arch, "services/*.json")]
+    documents = files.map { |file| JSON.parse(File.read(file)) }
+    refs = documents.flat_map { |doc| doc.fetch("evidence").values }.select { |item| item["basis"] == "repository" }
+    remote, local = refs.partition { |source| source.fetch("ref").start_with?("https://") }
+    local.each do |source|
+      path = source.fetch("ref")
+      FileUtils.mkdir_p(File.dirname(File.join(@root, path)))
+      FileUtils.cp(File.join(ROOT, path), File.join(@root, path))
+    end
+    remote.group_by { |source| source.fetch("ref").split("/blob/").first }.each do |url, sources|
+      @repo = File.join(@tmp, File.basename(url))
+      FileUtils.mkdir_p(@repo)
+      git("init", "-q")
+      git("remote", "add", "origin", url)
+      sources.each do |source|
+        fixture = File.join(@repo, source.fetch("ref").split("/blob/").last.split("/", 2).last)
         FileUtils.mkdir_p(File.dirname(fixture))
         File.write(fixture, "fixture\n")
-      else
-        FileUtils.mkdir_p(File.dirname(File.join(@root, path)))
-        FileUtils.cp(File.join(ROOT, path), File.join(@root, path))
       end
+      git("add", ".")
+      git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.org", "commit", "-qm", "fixture")
+      revision = git("rev-parse", "HEAD").strip
+      sources.each { |source| source["ref"].sub!(%r{/blob/[a-f0-9]{40}/}, "/blob/#{revision}/") }
     end
-    git("add", ".")
-    git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.org", "commit", "-qm", "fixture")
-    revision = git("rev-parse", "HEAD").strip
-    refs.each { |source| source["ref"].sub!(%r{/blob/[a-f0-9]{40}/}, "/blob/#{revision}/") }
+    files.zip(documents).each { |file, doc| File.write(file, JSON.generate(doc)) }
+    @doc = JSON.parse(File.read(@path))
+    @repo = File.join(@tmp, "www.dalae37.com")
   end
 
   def teardown
@@ -67,12 +73,22 @@ class ArchitectureTest < Minitest::Test
     second["relationships"] = [second["relationships"].first.merge("to" => "service.www")]
     second["flows"] = [second["flows"].first.merge("path" => ["web-request"])]
     File.write(File.join(@arch, "services/second.json"), JSON.generate(second))
-    assert_includes verify(0), "2 service(s)"
+    assert_includes verify(0), "5 service(s)"
     assert_equal File.read(File.join(@arch, "diagrams/www-infrastructure.mmd")), verify(0, "service.www", "infrastructure")
     assert_includes verify(0, "service.second", "infrastructure"), "www.dalae37.com"
     assert_includes verify(0, "service.www", "pdf-direct"), "정적 리소스 도메인"
     assert_includes verify(0, "service.www", "pdf-viewer"), "원본 요청"
     refute_includes verify(0, "service.www", "pdf-local"), "정적 리소스 도메인"
+  end
+
+  def test_nested_repository_evidence
+    group = File.join(@tmp, "projects")
+    FileUtils.mkdir_p(group)
+    FileUtils.mv(File.join(@tmp, "tqqq.dalae37.com-engine"), group)
+    env = { "ARCHITECTURE_OFFLINE" => "1", "ARCHITECTURE_REPOSITORIES" => nil }
+    out, err, result = Open3.capture3(env, RbConfig.ruby, File.join(@arch, "architecture.rb"))
+    assert result.success?, err
+    assert_includes out, "4 service(s)"
   end
 
   def test_missing_and_unavailable_evidence
@@ -102,20 +118,21 @@ class ArchitectureTest < Minitest::Test
   def test_placement
     deployment = @doc["deployments"].first
     original = deployment["compose_service"]
-    deployment["compose_service"] = @doc["deployments"].last["compose_service"]
+    deployment["compose_service"] = @doc["deployments"].find { |row| row["component"] == "component.www.next" }.fetch("compose_service")
     assert_includes verify(1), "differs from component evidence"
     deployment["compose_service"] = original
     deployment["system"] = "system.cloudflare-edge"
     assert_includes verify(1), "Incompatible deployment"
     systems_file = File.join(@arch, "systems.json")
     systems = JSON.parse(File.read(systems_file))
-    systems.last["inventory_ref"] = "gcp.compute.api01"
+    host = systems.find { |system| system["id"] == "system.web-host" }
+    host["inventory_ref"] = "gcp.compute.api01"
     File.write(systems_file, JSON.generate(systems))
-    deployment["system"] = systems.last["id"]
+    deployment["system"] = host["id"]
     assert_includes verify(1), "DNS target"
     inventory = File.join(@root, "infrastructure.yaml")
     File.write(inventory, File.read(inventory).sub("type: compute", "type: future-platform"))
-    systems.last["inventory_ref"] = "aws.compute.web01"
+    host["inventory_ref"] = "aws.compute.web01"
     File.write(systems_file, JSON.generate(systems))
     assert_includes verify(2), "deployment type"
   end
@@ -149,5 +166,27 @@ class ArchitectureTest < Minitest::Test
   def test_public_text
     @doc["relationships"].first["request"] = [192, 0, 2, 1].join(".")
     assert_includes verify(1, "service.www", "infrastructure"), "Sensitive value"
+  end
+
+  def test_home_placement
+    file = File.join(@root, "infrastructure.yaml")
+    inventory = File.read(file)
+    File.write(file, inventory.sub("hosted_on: home.compute.server", "hosted_on: home.virtualization.ubuntu"))
+    assert_includes verify(1), "Cyclic placement"
+    File.write(file, inventory.sub("network_ref: home.network.lan", "network_ref: home.compute.server"))
+    assert_includes verify(1), "Invalid network"
+  end
+
+  def test_service_boundaries
+    hit = verify(0, "service.resource", "cache-hit")
+    assert_includes hit, "CloudFront"
+    refute_includes hit, "Amazon S3"
+    assert_includes verify(0, "service.resource", "cache-miss"), "Amazon S3"
+    dashboard = verify(0, "service.tqqq", "dashboard")
+    assert_includes dashboard, "cloudflared"
+    assert_includes dashboard, "읽기 API"
+    refute_includes dashboard, "PostgreSQL"
+    assert_includes verify(0, "service.tqqq", "record"), "PostgreSQL"
+    assert_includes verify(0, "service.api", "card"), "팀 카드 Lambda"
   end
 end

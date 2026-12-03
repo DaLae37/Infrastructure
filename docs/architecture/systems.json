@@ -12,5 +12,68 @@
     "inventory_ref": "aws.compute.web01",
     "state": "as_is",
     "public": true
+  },
+  {
+    "id": "system.api-host",
+    "name": "GCP Compute Engine API 서버",
+    "inventory_ref": "gcp.compute.api01",
+    "state": "as_is",
+    "public": true
+  },
+  {
+    "id": "system.resource-cdn",
+    "name": "CloudFront",
+    "inventory_ref": "aws.cdn.cdn01",
+    "state": "as_is",
+    "public": true
+  },
+  {
+    "id": "system.resource-storage",
+    "name": "Amazon S3",
+    "inventory_ref": "aws.storage.resource01",
+    "state": "as_is",
+    "public": true
+  },
+  {
+    "id": "system.cloudflare-tunnel",
+    "name": "Cloudflare Tunnel",
+    "inventory_ref": "cloudflare.tunnel",
+    "state": "as_is",
+    "public": true
+  },
+  {
+    "id": "system.tqqq-cluster",
+    "name": "ECS Fargate",
+    "inventory_ref": "aws.ecs.clusters.ecs01",
+    "state": "as_is",
+    "public": true
+  },
+  {
+    "id": "system.tqqq-database",
+    "name": "RDS PostgreSQL",
+    "inventory_ref": "aws.database.db01",
+    "state": "as_is",
+    "public": true
+  },
+  {
+    "id": "system.azure-sql",
+    "name": "Azure SQL Database",
+    "inventory_ref": "azure.database.sql01.databases.dalae37",
+    "state": "as_is",
+    "public": true
+  },
+  {
+    "id": "system.tqqq-engine-ec2",
+    "name": "TQQQ 이전 대상 EC2",
+    "inventory_ref": "aws.compute.engine",
+    "state": "to_be",
+    "public": true
+  },
+  {
+    "id": "system.tqqq-home-postgres",
+    "name": "홈 서버 PostgreSQL",
+    "inventory_ref": "home.database.postgresql",
+    "state": "to_be",
+    "public": true
   }
 ]

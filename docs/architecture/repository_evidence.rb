@@ -15,8 +15,16 @@ module RepositoryEvidence
     Open3.capture3("git", "-C", directory, *args)
   end
 
-  def verify(owner, repo, revision, path, directory)
-    if File.directory?(File.join(directory, ".git")) || File.file?(File.join(directory, ".git"))
+  def checkouts(repo, parent)
+    configured = ENV["ARCHITECTURE_REPOSITORIES"]
+    return configured.split(File::PATH_SEPARATOR).map { |dir| File.join(dir, repo) } if configured
+
+    [File.join(parent, repo)] + Dir.glob(File.join("*", repo), base: parent).map { |path| File.join(parent, path) }
+  end
+
+  def verify(owner, repo, revision, path, directories)
+    Array(directories).each do |directory|
+      next unless File.exist?(File.join(directory, ".git"))
       origin, _, status = git(directory, "remote", "get-url", "origin")
       if status.success? && github_origin(origin) == "#{owner}/#{repo}".downcase
         type, _, found = git(directory, "cat-file", "-t", revision)
