@@ -77,13 +77,6 @@ infrastructure:
         role: photos
         hosted_on: home.containers.docker
 
-    database:
-      postgresql:
-        type: database
-        service: postgresql
-        role: tqqq
-        state: to_be
-
   cloudflare:
     provider: cloudflare
 
@@ -144,12 +137,6 @@ infrastructure:
         service: lambda
         location: seoul
         role: was
-
-      engine:
-        type: compute
-        service: ec2
-        role: tqqq-engine
-        state: to_be
 
     database:
       db01:

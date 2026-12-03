@@ -46,13 +46,6 @@
 - **대시보드** — cloudflared와 같은 ECS Fargate 태스크에 배치. 거래 내역은 대시보드가 엔진 읽기 API에서 조회하고, 차트는 브라우저가 TradingView에서 직접 조회
 - **자동매매 엔진** — 별도 Fargate 태스크에서 워커를 주기적으로 실행하는 구성. 주문 조건 충족 시 메리츠증권 Open API를 호출하고, 주문 이벤트와 체결 상태를 RDS PostgreSQL에 기록
 
-## 구축 예정
-
-| 서비스 | 예정된 변경 |
-|---|---|
-| 웹사이트 | Spring 애플리케이션 추가, Azure SQL Database 연동 |
-| TQQQ | 엔진은 EC2의 Docker로, 데이터베이스는 홈 서버 PostgreSQL로 이전 |
-
 ## 관련 문서
 
 - [공급자별 자원 목록](../../infrastructure.yaml)

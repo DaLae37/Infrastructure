@@ -169,22 +169,6 @@
       "state": "as_is",
       "public": true,
       "evidence": ["rds", "engine"]
-    },
-    {
-      "component": "component.tqqq.engine",
-      "system": "system.tqqq-engine-ec2",
-      "environment": "prod",
-      "state": "to_be",
-      "public": true,
-      "evidence": ["migration", "tqqq-engine-ec2"]
-    },
-    {
-      "component": "component.tqqq.postgres",
-      "system": "system.tqqq-home-postgres",
-      "environment": "prod",
-      "state": "to_be",
-      "public": true,
-      "evidence": ["migration", "tqqq-home-postgres"]
     }
   ],
   "flows": [
@@ -245,18 +229,6 @@
     "engine-task": {
       "basis": "repository",
       "ref": "https://github.com/DaLae37/tqqq.dalae37.com-engine/blob/86d71c65a1b6b462194e7a6002b0cb96564c89cc/deploy/ecs/prod/engine-task-definition.json"
-    },
-    "migration": {
-      "basis": "repository",
-      "ref": "https://github.com/DaLae37/tqqq.dalae37.com-engine/blob/86d71c65a1b6b462194e7a6002b0cb96564c89cc/docs/INFRASTRUCTURE_MIGRATION.md"
-    },
-    "tqqq-engine-ec2": {
-      "basis": "inventory",
-      "ref": "aws.compute.engine"
-    },
-    "tqqq-home-postgres": {
-      "basis": "inventory",
-      "ref": "home.database.postgresql"
     }
   }
 }

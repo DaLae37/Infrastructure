@@ -157,7 +157,11 @@ class ArchitectureTest < Minitest::Test
     edge["public"] = false
     assert_includes verify(1), "references private"
     edge["public"] = true
-    edge["to"] = "component.www.spring"
+    planned_component = @doc["components"].first.merge(
+      "id" => "component.www.planned", "name" => "Planned component", "state" => "to_be"
+    )
+    @doc["components"] << planned_component
+    edge["to"] = planned_component["id"]
     assert_includes verify(1), "AS-IS references TO-BE"
     edge["to"] = "system.missing"
     assert_includes verify(1), "system.missing"

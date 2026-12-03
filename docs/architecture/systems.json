@@ -61,19 +61,5 @@
     "inventory_ref": "azure.database.sql01.databases.dalae37",
     "state": "as_is",
     "public": true
-  },
-  {
-    "id": "system.tqqq-engine-ec2",
-    "name": "TQQQ 이전 대상 EC2",
-    "inventory_ref": "aws.compute.engine",
-    "state": "to_be",
-    "public": true
-  },
-  {
-    "id": "system.tqqq-home-postgres",
-    "name": "홈 서버 PostgreSQL",
-    "inventory_ref": "home.database.postgresql",
-    "state": "to_be",
-    "public": true
   }
 ]
